@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>钱从哪来 · 资产收益对比</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --bg2: #ebe6dc;
+      --paper: #fffcf7;
+      --ink: #1c1917;
+      --ink2: #44403c;
+      --muted: #78716c;
+      --line: #e7e0d4;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --accent2: #c2410c;
+      --good: #15803d;
+      --warn: #b45309;
+      --bad: #b91c1c;
+      --shadow: 0 10px 30px rgba(28, 25, 23, 0.06);
+      --radius: 16px;
+      --font: "Iowan Old Style", "Palatino Linotype", "Songti SC", "PingFang SC", Georgia, serif;
+      --sans: "Avenir Next", "PingFang SC", "Helvetica Neue", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #ddf4ef 0%, transparent 55%),
+        radial-gradient(900px 400px at 100% 0%, #fde8d8 0%, transparent 50%),
+        var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 100px; }
+
+    /* Header */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 20px;
+      align-items: end;
+      margin-bottom: 28px;
+    }
+    .eyebrow {
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+    h1 {
+      font-family: var(--font);
+      font-size: clamp(1.8rem, 4vw, 2.45rem);
+      line-height: 1.15;
+      margin: 0 0 10px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    .lead { color: var(--ink2); font-size: 1.02rem; margin: 0; max-width: 36em; }
+    .hero-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .hero-card strong { display: block; font-size: 0.95rem; margin-bottom: 6px; }
+    .hero-card p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+
+    /* Steps */
+    .steps {
+      display: flex;
+      gap: 10px;
+      margin: 0 0 18px;
+      flex-wrap: wrap;
+    }
+    .step-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .step-pill .n {
+      width: 22px; height: 22px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: var(--bg2); font-size: 0.75rem; font-weight: 700;
+    }
+    .step-pill.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    .step-pill.active .n { background: var(--accent); color: #fff; }
+    .step-pill.done { border-color: var(--accent); color: var(--accent); }
+
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: calc(var(--radius) + 4px);
+      box-shadow: var(--shadow);
+      padding: 22px 22px 24px;
+      margin-bottom: 18px;
+    }
+    .panel h2 {
+      font-family: var(--font);
+      font-size: 1.35rem;
+      margin: 0 0 6px;
+      font-weight: 650;
+    }
+    .panel .hint { color: var(--muted); margin: 0 0 18px; font-size: 0.92rem; }
+
+    /* Choice cards */
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px;
+    }
+    .choice {
+      text-align: left;
+      border: 1.5px solid var(--line);
+      background: #fff;
+      border-radius: 14px;
+      padding: 14px 14px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+      width: 100%;
+      font: inherit;
+      color: inherit;
+    }
+    .choice:hover { border-color: #a8a29e; transform: translateY(-1px); }
+    .choice:active { transform: scale(0.98); }
+    .choice.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+    .choice .t { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
+    .choice .d { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+    .choice .tag {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 0.72rem;
+      color: var(--accent);
+      background: rgba(15,118,110,0.08);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    /* Portfolio builder */
+    .builder {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    .pie-box {
+      background: linear-gradient(180deg, #fff, #faf7f1);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+    .pie-box canvas { max-width: 180px; margin: 0 auto; }
+    .pie-total {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .pie-total strong { color: var(--ink); font-size: 1.1rem; }
+
+    .hold-list { display: flex; flex-direction: column; gap: 10px; }
+    .hold {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: #fff;
+    }
+    .hold-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .hold-name { font-weight: 700; font-size: 0.95rem; }
+    .hold-sub { font-size: 0.78rem; color: var(--muted); }
+    .hold-pct {
+      font-family: var(--font);
+      font-size: 1.15rem;
+      font-weight: 650;
+      color: var(--accent);
+      min-width: 3.2em;
+      text-align: right;
+    }
+    .hold input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .hold-actions { display: flex; gap: 8px; margin-top: 6px; }
+    .mini-btn {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      color: var(--ink2);
+    }
+    .mini-btn:hover { background: var(--bg2); }
+    .mini-btn.danger { color: var(--bad); }
+
+    .add-row {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr auto;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    select, input[type="text"], input[type="number"], input[type="date"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      color: var(--ink);
+    }
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, filter 0.12s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+      width: 100%;
+      font-size: 1.02rem;
+      padding: 14px 18px;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--ink2);
+    }
+    .btn-soft {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    details.advanced {
+      margin-top: 14px;
+      border-top: 1px dashed var(--line);
+      padding-top: 12px;
+    }
+    details.advanced summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.88rem;
+      user-select: none;
+    }
+    .adv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    label.field { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+
+    .cta-bar {
+      position: sticky;
+      bottom: 14px;
+      z-index: 20;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      background: rgba(255,252,247,0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 40px rgba(28,25,23,0.12);
+      margin-top: 8px;
+    }
+    .cta-bar .summary { flex: 1; font-size: 0.88rem; color: var(--ink2); }
+    .cta-bar .summary b { color: var(--ink); }
+    .cta-bar .btn-primary { width: auto; min-width: 160px; }
+
+    /* Results */
+    .error {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 12px 0;
+      white-space: pre-wrap;
+    }
+    .results.hidden { display: none; }
+    .verdict {
+      background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
+      color: #ecfdf5;
+      border-radius: 18px;
+      padding: 20px 22px;
+      margin: 18px 0;
+      box-shadow: var(--shadow);
+    }
+    .verdict .label {
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.8;
+      margin-bottom: 6px;
+    }
+    .verdict h3 {
+      font-family: var(--font);
+      font-size: 1.35rem;
+      margin: 0 0 10px;
+      font-weight: 650;
+    }
+    .verdict p { margin: 0; opacity: 0.95; white-space: pre-wrap; font-size: 0.95rem; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .metric {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .metric .k {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .metric .v {
+      font-family: var(--font);
+      font-size: 1.35rem;
+      font-weight: 650;
+      margin-top: 4px;
+    }
+    .metric .s { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .tip {
+      display: inline-flex;
+      width: 15px; height: 15px;
+      border-radius: 50%;
+      border: 1px solid #a8a29e;
+      color: #78716c;
+      font-size: 0.65rem;
+      align-items: center;
+      justify-content: center;
+      cursor: help;
+      font-weight: 700;
+    }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px 10px;
+      margin: 12px 0;
+      box-shadow: var(--shadow);
+    }
+    .card h3 {
+      font-family: var(--font);
+      font-size: 1.05rem;
+      margin: 0 0 4px;
+    }
+    .card .cap { color: var(--muted); font-size: 0.82rem; margin: 0 0 10px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 500; }
+    canvas { max-height: 320px; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+    }
+    .empty-state strong { color: var(--ink2); display: block; margin-bottom: 6px; font-size: 1.05rem; }
+
+    @media (max-width: 800px) {
+      .hero { grid-template-columns: 1fr; }
+      .builder { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .grid2, .adv-grid, .add-row { grid-template-columns: 1fr; }
+      .cta-bar { flex-direction: column; align-items: stretch; }
+      .cta-bar .btn-primary { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">钱从哪来 · 收益体检</p>
+      <h1>你的收益，是市场带的，还是选得好？</h1>
+      <p class="lead">
+        把你的资产搭配和市场（如标普、纳指）放在一起比一比。
+        用几十年真实行情，看清楚：赚的钱里，有多少是大盘涨出来的，有多少是配置带来的。
+      </p>
+    </div>
+    <div class="hero-card">
+      <strong>3 步就会用</strong>
+      <p>① 选一个「对照市场」<br>② 点选或拖动配置你的钱<br>③ 点「开始对比」看白话结论</p>
+    </div>
+  </header>
+
+  <nav class="steps" aria-label="步骤">
+    <button type="button" class="step-pill active" data-go="1"><span class="n">1</span>选对照市场</button>
+    <button type="button" class="step-pill" data-go="2"><span class="n">2</span>配置你的钱</button>
+    <button type="button" class="step-pill" data-go="3"><span class="n">3</span>看对比结果</button>
+  </nav>
+
+  <!-- Step 1 -->
+  <section class="panel" id="step1">
+    <h2>第一步：你想和谁比？</h2>
+    <p class="hint">选一个「市场尺子」。后面会用它衡量：你的组合是跟市场差不多，还是明显更好/更差。</p>
+    <div class="choice-grid" id="benchChoices"></div>
+  </section>
+
+  <!-- Step 2 -->
+  <section class="panel" id="step2">
+    <h2>第二步：你的钱怎么配？</h2>
+    <p class="hint">先点一个常见搭配试试，再用滑条微调比例。合计会自动归一到 100%。</p>
+
+    <div style="margin-bottom:14px">
+      <div style="font-size:0.82rem;color:var(--muted);margin-bottom:8px">常见搭配（点一下即可）</div>
+      <div class="choice-grid" id="portChoices"></div>
+    </div>
+
+    <div class="builder">
+      <div class="pie-box">
+        <canvas id="pieChart" width="180" height="180"></canvas>
+        <div class="pie-total">当前配置合计 <strong id="pieTotal">100%</strong></div>
+        <div id="pieLegend" style="text-align:left;margin-top:10px;font-size:0.78rem;color:var(--muted)"></div>
+      </div>
+      <div>
+        <div class="hold-list" id="holdList"></div>
+        <div class="add-row">
+          <div>
+            <label class="field">类型</label>
+            <select id="assetClass"></select>
+          </div>
+          <div>
+            <label class="field">加入什么</label>
+            <select id="assetPick"></select>
+          </div>
+          <div style="align-self:end">
+            <button type="button" class="btn btn-soft" id="addAsset" style="width:100%">＋ 加入</button>
+          </div>
+        </div>
+        <details class="advanced">
+          <summary>高级：添加自定义代码（如 AAPL）</summary>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <input type="text" id="customTickers" placeholder="例如 AAPL 或 BTC-USD" />
+            <button type="button" class="btn btn-ghost" id="addCustom" style="white-space:nowrap">添加</button>
+          </div>
+        </details>
+        <details class="advanced">
+          <summary>高级设置（一般不用改）</summary>
+          <div class="adv-grid">
+            <div>
+              <label class="field">多久调整一次比例</label>
+              <select id="rebalance">
+                <option value="Y" selected>每年调一次（推荐）</option>
+                <option value="M">每月调一次</option>
+                <option value="none">买完一直不动</option>
+                <option value="D">每天调（仅供研究）</option>
+              </select>
+            </div>
+            <div>
+              <label class="field">滚动观察窗口</label>
+              <select id="rollingYears">
+                <option value="3" selected>近 3 年视角</option>
+                <option value="5">近 5 年视角</option>
+                <option value="1">近 1 年视角</option>
+                <option value="10">近 10 年视角</option>
+              </select>
+            </div>
+            <div>
+              <label class="field">
+                <input type="checkbox" id="useMax" checked /> 用双方都有数据的最长历史
+              </label>
+            </div>
+            <div>
+              <label class="field">
+                <input type="checkbox" id="useCache" checked /> 使用本地缓存加速
+              </label>
+            </div>
+            <div>
+              <label class="field">开始日期（取消勾选最长历史后生效）</label>
+              <input type="date" id="start" value="2005-01-01" />
+            </div>
+            <div>
+              <label class="field">结束日期</label>
+              <input type="date" id="end" />
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <div class="cta-bar">
+    <div class="summary" id="ctaSummary">先选对照市场，再配置组合</div>
+    <button type="button" class="btn btn-primary" id="runBtn">开始对比</button>
+  </div>
+
+  <div class="error" id="errorBox"></div>
+
+  <!-- Step 3 Results -->
+  <section class="results hidden" id="results">
+    <div class="verdict" id="verdict">
+      <div class="label">白话结论</div>
+      <h3 id="verdictTitle">—</h3>
+      <p id="narrative"></p>
+    </div>
+
+    <div class="metrics" id="metrics"></div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>收益从哪来</h3>
+        <p class="cap">拆开看：跟市场走的部分 vs 你自己配置多出来/少掉的部分</p>
+        <canvas id="chartAttr"></canvas>
+      </div>
+      <div class="card">
+        <h3>关键数字</h3>
+        <p class="cap">带小问号的可以悬停看解释</p>
+        <div id="attrTable"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>如果当初投了 1 块钱</h3>
+      <p class="cap">曲线越高，长期赚得越多（对数坐标，方便看长周期）</p>
+      <canvas id="chartWealth"></canvas>
+    </div>
+    <div class="card">
+      <h3>有没有一路跑赢市场</h3>
+      <p class="cap">线在 1 以上 = 累计比市场好；掉到 1 以下 = 落后了</p>
+      <canvas id="chartRel"></canvas>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>最惨的时候亏多少</h3>
+        <p class="cap">从高点回落的最大幅度，越小越稳</p>
+        <canvas id="chartDD"></canvas>
+      </div>
+      <div class="card">
+        <h3>每一年谁赢</h3>
+        <p class="cap">柱越高当年赚得越多</p>
+        <canvas id="chartYear"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>不同时期稳不稳</h3>
+      <p class="cap">滚动年化收益：过山车还是比较平稳</p>
+      <canvas id="chartRollCagr"></canvas>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>「选得好」是不是一直成立</h3>
+        <p class="cap">滚动 α：长期在 0 上方更有说服力</p>
+        <canvas id="chartRollAlpha"></canvas>
+      </div>
+      <div class="card">
+        <h3>跟市场有多贴</h3>
+        <p class="cap">滚动 β：接近 1 表示几乎跟着市场走</p>
+        <canvas id="chartRollBeta"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>组合里谁贡献了收益</h3>
+      <div id="contribTable"></div>
+    </div>
+    <div class="card">
+      <h3>拿不同年头看，差多少</h3>
+      <div id="periodTable"></div>
+    </div>
+    <div class="card">
+      <h3>完整风险表</h3>
+      <div id="summaryTable"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const PRESETS_BENCH = {{ benchmark_presets | tojson }};
+const PRESETS_PORT = {{ portfolio_presets | tojson }};
+const ASSETS_BY_CLASS = {{ assets_by_class | tojson }};
+const ASSETS = {{ assets | tojson }};
+
+const BENCH_META = {
+  "标普500 (SPY)": { title: "美国大盘", desc: "最常用的美股整体尺子", tag: "推荐入门" },
+  "纳指100 (QQQ)": { title: "科技成长", desc: "纳指龙头公司，波动更大", tag: "偏进攻" },
+  "标普500 指数 (^GSPC)": { title: "标普长历史", desc: "可看更久的价格走势", tag: "超长周期" },
+  "纳斯达克综指 (^IXIC)": { title: "纳指综指", desc: "全市场科技味更浓", tag: "超长周期" },
+  "60/40 股债 (SPY/BND)": { title: "经典六四分", desc: "六成股票 + 四成债券", tag: "稳健对照" },
+  "经典 60/40 (SPY/AGG)": { title: "六四分（另一债券）", desc: "和上面类似，债券代码不同", tag: "稳健" },
+  "股债金 50/30/20": { title: "股债金混合", desc: "股票+债券+黄金", tag: "多元" },
+  "全能均衡 40/30/20/10": { title: "多元均衡", desc: "大盘+成长+债+金", tag: "多元" },
+  "长期指数混合 (价差对照)": { title: "标普+纳指混合", desc: "两个指数拼起来", tag: "研究向" },
+};
+
+const PORT_META = {
+  "全天候简化版": { title: "稳一点的搭配", desc: "股票 + 中长期国债 + 黄金，追求少挨打", tag: "稳健" },
+  "成长偏股": { title: "想多赚一点", desc: "偏纳指和美股，波动会更大", tag: "进取" },
+  "防守股债金": { title: "防守型", desc: "债和金更多，股市占比适中", tag: "防守" },
+  "美股+黄金": { title: "简单两样", desc: "七成全美股市 + 三成黄金", tag: "极简" },
+};
+
+const COLORS = ["#0f766e","#c2410c","#0369a1","#a16207","#7c3aed","#be123c","#15803d","#57534e"];
+
+let benchKey = "标普500 (SPY)";
+let benchWeights = Object.assign({}, PRESETS_BENCH[benchKey]);
+let portKey = "全天候简化版";
+let portWeights = Object.assign({}, PRESETS_PORT[portKey] || { SPY: 0.3, TLT: 0.4, IEF: 0.15, GLD: 0.15 });
+const charts = {};
+let pieChart = null;
+
+document.getElementById("end").value = new Date().toISOString().slice(0, 10);
+
+function assetName(t) {
+  const a = ASSETS.find(x => x.ticker === t);
+  return a ? a.name : t;
+}
+function assetClass(t) {
+  const a = ASSETS.find(x => x.ticker === t);
+  return a ? a.asset_class : "自定义";
+}
+
+function normalize(w) {
+  const keys = Object.keys(w).filter(k => Number(w[k]) > 0);
+  const sum = keys.reduce((s, k) => s + Number(w[k]), 0);
+  if (sum <= 0) return {};
+  const out = {};
+  keys.forEach(k => { out[k] = Number(w[k]) / sum; });
+  return out;
+}
+
+function pct(x) {
+  if (x === null || x === undefined || Number.isNaN(x)) return "—";
+  return (100 * x).toFixed(2) + "%";
+}
+function num(x, d = 2) {
+  if (x === null || x === undefined || Number.isNaN(x)) return "—";
+  return Number(x).toFixed(d);
+}
+
+function renderBenchChoices() {
+  const el = document.getElementById("benchChoices");
+  el.innerHTML = Object.keys(PRESETS_BENCH).map(k => {
+    const m = BENCH_META[k] || { title: k, desc: k, tag: "" };
+    const sel = k === benchKey ? "selected" : "";
+    return `<button type="button" class="choice ${sel}" data-bench="${k}">
+      <div class="t">${m.title}</div>
+      <div class="d">${m.desc}</div>
+      ${m.tag ? `<span class="tag">${m.tag}</span>` : ""}
+    </button>`;
+  }).join("");
+  el.querySelectorAll(".choice").forEach(btn => {
+    btn.addEventListener("click", () => {
+      benchKey = btn.dataset.bench;
+      benchWeights = Object.assign({}, PRESETS_BENCH[benchKey]);
+      renderBenchChoices();
+      updateCta();
+      setStep(2);
+    });
+  });
+}
+
+function renderPortChoices() {
+  const el = document.getElementById("portChoices");
+  el.innerHTML = Object.keys(PRESETS_PORT).filter(k => Object.keys(PRESETS_PORT[k] || {}).length).map(k => {
+    const m = PORT_META[k] || { title: k, desc: "", tag: "" };
+    const sel = k === portKey ? "selected" : "";
+    return `<button type="button" class="choice ${sel}" data-port="${k}">
+      <div class="t">${m.title}</div>
+      <div class="d">${m.desc}</div>
+      ${m.tag ? `<span class="tag">${m.tag}</span>` : ""}
+    </button>`;
+  }).join("");
+  el.querySelectorAll(".choice").forEach(btn => {
+    btn.addEventListener("click", () => {
+      portKey = btn.dataset.port;
+      portWeights = Object.assign({}, PRESETS_PORT[portKey]);
+      renderPortChoices();
+      renderHoldings();
+      updateCta();
+    });
+  });
+}
+
+function renderHoldings() {
+  portWeights = normalize(portWeights);
+  const el = document.getElementById("holdList");
+  const keys = Object.keys(portWeights);
+  if (!keys.length) {
+    el.innerHTML = `<div class="empty-state"><strong>还没有配置</strong>上面点一个「常见搭配」，或从下方加入资产</div>`;
+    updatePie();
+    updateCta();
+    return;
+  }
+  el.innerHTML = keys.map((k, i) => {
+    const p = Math.round(portWeights[k] * 100);
+    return `<div class="hold" data-t="${k}">
+      <div class="hold-top">
+        <div>
+          <div class="hold-name">${assetName(k)}</div>
+          <div class="hold-sub">${k} · ${assetClass(k)}</div>
+        </div>
+        <div class="hold-pct">${p}%</div>
+      </div>
+      <input type="range" min="0" max="100" step="1" value="${p}" data-t="${k}" />
+      <div class="hold-actions">
+        <button type="button" class="mini-btn" data-act="eq" data-t="${k}">均分</button>
+        <button type="button" class="mini-btn danger" data-act="rm" data-t="${k}">移除</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  el.querySelectorAll("input[type=range]").forEach(r => {
+    r.addEventListener("input", () => {
+      const t = r.dataset.t;
+      const v = Number(r.value);
+      // 直接改该资产绝对权重，其余按原比例缩放剩余部分
+      const others = Object.keys(portWeights).filter(k => k !== t);
+      const rest = Math.max(0, 100 - v);
+      const otherSum = others.reduce((s, k) => s + portWeights[k], 0) || 1;
+      const next = { [t]: v / 100 };
+      others.forEach(k => { next[k] = (portWeights[k] / otherSum) * (rest / 100); });
+      portWeights = normalize(next);
+      portKey = "";
+      renderPortChoices();
+      // 只更新数字与饼图，避免滑条失焦
+      const hold = r.closest(".hold");
+      hold.querySelector(".hold-pct").textContent = Math.round(portWeights[t] * 100) + "%";
+      // 同步其他滑条
+      el.querySelectorAll("input[type=range]").forEach(x => {
+        if (x !== r) x.value = Math.round((portWeights[x.dataset.t] || 0) * 100);
+        const h = x.closest(".hold");
+        h.querySelector(".hold-pct").textContent = Math.round((portWeights[x.dataset.t] || 0) * 100) + "%";
+      });
+      updatePie();
+      updateCta();
+    });
+  });
+  el.querySelectorAll("[data-act=rm]").forEach(b => {
+    b.addEventListener("click", () => {
+      delete portWeights[b.dataset.t];
+      portKey = "";
+      renderPortChoices();
+      renderHoldings();
+    });
+  });
+  el.querySelectorAll("[data-act=eq]").forEach(b => {
+    b.addEventListener("click", () => {
+      const ks = Object.keys(portWeights);
+      const eq = 1 / ks.length;
+      ks.forEach(k => { portWeights[k] = eq; });
+      portKey = "";
+      renderPortChoices();
+      renderHoldings();
+    });
+  });
+  updatePie();
+  updateCta();
+}
+
+function updatePie() {
+  const w = normalize(portWeights);
+  const labels = Object.keys(w).map(k => assetName(k));
+  const data = Object.keys(w).map(k => Math.round(w[k] * 1000) / 10);
+  const colors = Object.keys(w).map((_, i) => COLORS[i % COLORS.length]);
+  const total = data.reduce((a, b) => a + b, 0);
+  document.getElementById("pieTotal").textContent = (total ? 100 : 0) + "%";
+  document.getElementById("pieLegend").innerHTML = Object.keys(w).map((k, i) =>
+    `<div style="display:flex;justify-content:space-between;gap:8px;margin:3px 0">
+      <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${colors[i]};margin-right:6px"></span>${assetName(k)}</span>
+      <span>${Math.round(w[k] * 100)}%</span>
+    </div>`
+  ).join("") || "暂无资产";
+
+  const ctx = document.getElementById("pieChart");
+  if (pieChart) pieChart.destroy();
+  pieChart = new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels,
+      datasets: [{ data: data.length ? data : [1], backgroundColor: data.length ? colors : ["#e7e5e4"], borderWidth: 0 }],
+    },
+    options: {
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.label}: ${c.raw}%` } } },
+      cutout: "62%",
+    },
+  });
+}
+
+function fillAssets() {
+  const clsSel = document.getElementById("assetClass");
+  const classes = Object.keys(ASSETS_BY_CLASS);
+  clsSel.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join("");
+  const refreshPick = () => {
+    const list = ASSETS_BY_CLASS[clsSel.value] || [];
+    document.getElementById("assetPick").innerHTML = list.map(a =>
+      `<option value="${a.ticker}">${a.name}（${a.ticker}）</option>`
+    ).join("");
+  };
+  clsSel.addEventListener("change", refreshPick);
+  refreshPick();
+}
+
+document.getElementById("addAsset").addEventListener("click", () => {
+  const t = document.getElementById("assetPick").value;
+  if (!t) return;
+  portWeights[t] = (portWeights[t] || 0) + 0.1;
+  portKey = "";
+  renderPortChoices();
+  renderHoldings();
+});
+document.getElementById("addCustom").addEventListener("click", () => {
+  const raw = document.getElementById("customTickers").value || "";
+  raw.split(",").map(s => s.trim().toUpperCase()).filter(Boolean).forEach(t => {
+    if (!portWeights[t]) portWeights[t] = 0.1;
+  });
+  portKey = "";
+  renderPortChoices();
+  renderHoldings();
+});
+
+function updateCta() {
+  const b = BENCH_META[benchKey]?.title || benchKey;
+  const n = Object.keys(normalize(portWeights)).length;
+  document.getElementById("ctaSummary").innerHTML =
+    n ? `对照：<b>${b}</b>　·　你的组合：<b>${n} 种资产</b>　·　比例已自动合计 100%`
+      : `对照：<b>${b}</b>　·　还差一步：配置你的组合`;
+  document.getElementById("runBtn").disabled = n === 0;
+}
+
+function setStep(n) {
+  document.querySelectorAll(".step-pill").forEach(p => {
+    const g = Number(p.dataset.go);
+    p.classList.toggle("active", g === n);
+    p.classList.toggle("done", g < n);
+  });
+  if (n === 1) document.getElementById("step1").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (n === 2) document.getElementById("step2").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (n === 3) document.getElementById("results").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+document.querySelectorAll(".step-pill").forEach(p => {
+  p.addEventListener("click", () => setStep(Number(p.dataset.go)));
+});
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+function lineChart(id, labels, datasets, opts = {}) {
+  destroyChart(id);
+  charts[id] = new Chart(document.getElementById(id), {
+    type: "line",
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      interaction: { mode: "index", intersect: false },
+      plugins: { legend: { position: "top" }, title: { display: false } },
+      scales: {
+        x: { ticks: { maxTicksLimit: 7, color: "#78716c" }, grid: { color: "#f5f5f4" } },
+        y: {
+          type: opts.log ? "logarithmic" : "linear",
+          ticks: {
+            color: "#78716c",
+            callback: opts.pct ? (v) => (100 * v).toFixed(0) + "%" : undefined,
+          },
+          grid: { color: "#f5f5f4" },
+        },
+      },
+    },
+  });
+}
+function barChart(id, labels, datasets, opts = {}) {
+  destroyChart(id);
+  charts[id] = new Chart(document.getElementById(id), {
+    type: "bar",
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: "top" } },
+      scales: {
+        x: { ticks: { color: "#78716c" }, grid: { display: false } },
+        y: {
+          ticks: {
+            color: "#78716c",
+            callback: opts.pct ? (v) => (100 * v).toFixed(0) + "%" : undefined,
+          },
+          grid: { color: "#f5f5f4" },
+        },
+      },
+    },
+  });
+}
+
+function tip(text) {
+  return `<span class="tip" title="${text}">?</span>`;
+}
+
+function tableHTML(rows, columns) {
+  if (!rows || !rows.length) return '<p style="color:#78716c">暂无数据</p>';
+  const cols = columns || Object.keys(rows[0]);
+  const head = cols.map(c => `<th>${c}</th>`).join("");
+  const body = rows.map(r => `<tr>${cols.map(c => {
+    let v = r[c];
+    if (typeof v === "number") {
+      if (String(c).includes("收益") || String(c).includes("回撤") || String(c).includes("波动") || String(c).includes("权重") || String(c).includes("占比") || String(c).includes("贡献") || String(c).includes("年")) {
+        v = pct(v);
+      } else if (String(c).includes("Sharpe") || String(c).includes("Sortino") || String(c).includes("Calmar")) {
+        v = num(v);
+      } else if (String(c).includes("日数")) {
+        v = num(v, 0);
+      } else {
+        v = num(v, 4);
+      }
+    }
+    return `<td>${v ?? "—"}</td>`;
+  }).join("")}</tr>`).join("");
+  return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function plainVerdict(capm) {
+  const alpha = capm.alpha_annualized;
+  const beta = capm.beta;
+  const r2 = capm.r_squared;
+  const geo = capm.geometric_excess;
+  const beat = geo > 0;
+  let title;
+  if (r2 >= 0.75 && Math.abs(alpha) < 0.015) {
+    title = beat
+      ? "大体在坐市场的顺风车，组合本身没带来多少额外本事"
+      : "主要还是市场环境在起作用，组合没有明显跑赢的秘诀";
+  } else if (alpha > 0.02 && capm.p_alpha < 0.1) {
+    title = "除了市场涨跌，你的资产搭配看起来也贡献了一部分收益";
+  } else if (alpha < -0.02) {
+    title = "相对市场，这套搭配长期拖了后腿——可能是风险挡多了，或结构不匹配";
+  } else if (r2 < 0.4) {
+    title = "你的组合和市场尺子不太像，结论要谨慎，可换一个更贴近的对照";
+  } else {
+    title = beat
+      ? "市场和配置都有影响，整体略好于对照"
+      : "市场和配置都有影响，整体略逊于对照";
+  }
+  return title;
+}
+
+async function runAnalyze() {
+  const err = document.getElementById("errorBox");
+  const results = document.getElementById("results");
+  err.style.display = "none";
+  const btn = document.getElementById("runBtn");
+  btn.disabled = true;
+  btn.textContent = "正在算…";
+
+  const payload = {
+    portfolio: normalize(portWeights),
+    benchmark: normalize(benchWeights),
+    rebalance: document.getElementById("rebalance").value,
+    use_max: document.getElementById("useMax").checked,
+    start: document.getElementById("start").value,
+    end: document.getElementById("end").value,
+    rolling_years: Number(document.getElementById("rollingYears").value || 3),
+    use_cache: document.getElementById("useCache").checked,
+  };
+
+  try {
+    const res = await fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || data.trace || "请求失败");
+
+    results.classList.remove("hidden");
+    setStep(3);
+
+    const m = data.meta;
+    const c = data.capm;
+    document.getElementById("verdictTitle").textContent = plainVerdict(c);
+    document.getElementById("narrative").textContent =
+      `对比区间：${m.start} → ${m.end}（约 ${m.years} 年，${m.n_days} 个交易日）\n\n` + data.narrative;
+
+    document.getElementById("metrics").innerHTML = [
+      {
+        k: `你的年化收益 ${tip("平均每年大约赚多少（复利）")}`,
+        v: pct(c.cagr_portfolio),
+        s: "组合 CAGR",
+      },
+      {
+        k: `市场年化收益 ${tip("对照市场同一时期的年化")}`,
+        v: pct(c.cagr_benchmark),
+        s: "基准 CAGR",
+      },
+      {
+        k: `比市场怎样 ${tip("全程累计相对市场的优势/劣势")}`,
+        v: pct(c.geometric_excess),
+        s: Number(c.geometric_excess) >= 0 ? "累计跑赢" : "累计跑输",
+      },
+      {
+        k: `配置贡献 α ${tip("扣掉跟市场一起涨跌后，还多出来的年化部分")}`,
+        v: pct(c.alpha_annualized),
+        s: "越高越说明选得好",
+      },
+      {
+        k: `跟市场有多像 β ${tip("1≈完全跟着市场；小于1更稳/更钝；大于1更猛")}`,
+        v: num(c.beta),
+        s: Number(c.beta) < 0.9 ? "比市场钝一些" : Number(c.beta) > 1.1 ? "比市场猛一些" : "差不多跟着走",
+      },
+      {
+        k: `有多少是顺风车 R² ${tip("收益波动里能被市场解释的比例")}`,
+        v: pct(c.r_squared),
+        s: Number(c.r_squared) > 0.7 ? "大部分靠市场" : "不全靠市场",
+      },
+    ].map(x => `<div class="metric"><div class="k">${x.k}</div><div class="v">${x.v}</div><div class="s">${x.s}</div></div>`).join("");
+
+    barChart("chartAttr", ["你的总收益", "市场总收益", "市场带动部分", "配置多出来的"], [{
+      label: "全时期",
+      data: data.attribution_bars.values,
+      backgroundColor: ["#0f766e", "#a8a29e", "#0369a1", "#c2410c"],
+    }], { pct: true });
+
+    document.getElementById("attrTable").innerHTML = tableHTML([
+      { 指标: "年化 α（配置贡献）", 数值: pct(c.alpha_annualized) },
+      { 指标: "β（跟市场联动）", 数值: num(c.beta, 3) },
+      { 指标: "R²（顺风车比例）", 数值: pct(c.r_squared) },
+      { 指标: "跟踪误差", 数值: pct(c.tracking_error_ann) },
+      { 指标: "信息比率 IR", 数值: num(c.information_ratio) },
+      { 指标: "α 是否靠谱（p值，越小越靠谱）", 数值: num(c.p_alpha, 3) },
+      { 指标: "市场带动的总收益", 数值: pct(c.market_driven_total_return) },
+      { 指标: "配置贡献的总收益", 数值: pct(c.selection_total_return) },
+    ]);
+
+    const s = data.series;
+    lineChart("chartWealth", s.wealth_port.dates, [
+      { label: "你的组合", data: s.wealth_port.values, borderColor: "#0f766e", tension: 0.1, pointRadius: 0, borderWidth: 2 },
+      { label: "对照市场", data: s.wealth_bench.values, borderColor: "#a8a29e", tension: 0.1, pointRadius: 0, borderWidth: 2 },
+      { label: "市场带动部分", data: s.wealth_mkt.values, borderColor: "#0369a1", tension: 0.1, pointRadius: 0, borderWidth: 1.5, borderDash: [5, 4] },
+    ], { log: true });
+
+    lineChart("chartRel", s.relative.dates, [
+      { label: "相对市场强度", data: s.relative.values, borderColor: "#c2410c", tension: 0.1, pointRadius: 0, borderWidth: 2 },
+    ]);
+
+    lineChart("chartDD", s.dd_port.dates, [
+      { label: "你的回撤", data: s.dd_port.values, borderColor: "#b91c1c", backgroundColor: "rgba(185,28,28,0.1)", fill: true, pointRadius: 0 },
+      { label: "市场回撤", data: s.dd_bench.values, borderColor: "#a8a29e", pointRadius: 0 },
+    ], { pct: true });
+
+    barChart("chartYear", data.yearly.years, [
+      { label: "你的组合", data: data.yearly.port, backgroundColor: "#0f766e" },
+      { label: "对照市场", data: data.yearly.bench, backgroundColor: "#d6d3d1" },
+    ], { pct: true });
+
+    lineChart("chartRollCagr", s.roll_cagr_port.dates, [
+      { label: "你的滚动年化", data: s.roll_cagr_port.values, borderColor: "#0f766e", pointRadius: 0 },
+      { label: "市场滚动年化", data: s.roll_cagr_bench.values, borderColor: "#a8a29e", pointRadius: 0 },
+    ], { pct: true });
+
+    lineChart("chartRollAlpha", s.roll_alpha.dates, [
+      { label: "滚动 α", data: s.roll_alpha.values, borderColor: "#7c3aed", pointRadius: 0 },
+    ], { pct: true });
+
+    lineChart("chartRollBeta", s.roll_beta.dates, [
+      { label: "滚动 β", data: s.roll_beta.values, borderColor: "#0369a1", pointRadius: 0 },
+    ]);
+
+    document.getElementById("summaryTable").innerHTML = tableHTML(data.summary);
+    document.getElementById("contribTable").innerHTML = tableHTML(data.contrib);
+    document.getElementById("periodTable").innerHTML = tableHTML(data.periods);
+
+    btn.textContent = "重新对比";
+  } catch (e) {
+    err.style.display = "block";
+    err.textContent = String(e.message || e);
+    btn.textContent = "开始对比";
+  } finally {
+    btn.disabled = Object.keys(normalize(portWeights)).length === 0;
+    updateCta();
+  }
+}
+
+document.getElementById("runBtn").addEventListener("click", runAnalyze);
+
+// init
+fillAssets();
+renderBenchChoices();
+renderPortChoices();
+renderHoldings();
+updateCta();
+</script>
+</body>
+</html>
